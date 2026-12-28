@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>CT226 台東虛擬騎乘</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+@font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url(lib/barlow-condensed-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(lib/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(lib/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+
+:root{color-scheme:dark;--p:rgba(10,28,38,.74);--ink:#fff;--mut:#b9cbd3;--hot:#ff6a2b;--sea:#39c2d7}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{margin:0;height:100%;overflow:hidden;background:#8fc3de;color:var(--ink);font:15px/1.4 "PingFang TC","Noto Sans TC",system-ui,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+canvas{display:block}#stage{position:fixed;inset:0;overflow:hidden;transform:translateZ(0);container:stage/size}#gl{position:absolute;inset:0;width:100%;height:100%}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:8px;background:var(--p);padding:0 14px;cursor:pointer}
+button:active{background:var(--hot)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+b.n{font:600 1em/1 "Barlow Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}
+#hud{position:absolute;inset:0;pointer-events:none;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));display:none}
+#hud.on{display:block}.box{background:var(--p);border-radius:10px}
+#mid{position:absolute;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px}#top{width:min(330px,40cqw)}
+#t{display:block;font:italic 700 clamp(44px,6.6cqw,78px)/1 "Barlow Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.01em;color:#fff;-webkit-text-stroke:.09em #0b1a22;paint-order:stroke fill;text-shadow:0 3px 10px #0009;white-space:nowrap}
+#row{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:8px 6px}
+#row b{font-size:27px;display:block}#row span{font-size:13px;color:var(--mut)}
+
+#ga{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;align-items:end;gap:10px;text-shadow:0 1px 4px #000b}
+#gs{display:grid;gap:7px;padding-bottom:20px;text-align:right}#gs span{display:block;font-size:13px;color:#e4eef2}#gs b{font-size:29px}#ga i{font:600 14px "Barlow Condensed",sans-serif;margin-left:3px}
+#gd{position:relative;width:206px;height:206px;border-radius:50%;background:radial-gradient(circle,rgba(8,22,30,.78) 62%,rgba(8,22,30,.35) 71%,transparent 72%)}#gc{width:100%;height:100%}
+#gt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:4px}#gt p{margin:0}#gt em{font:italic 700 20px/1 "Barlow Condensed",sans-serif;height:20px}#w{font-size:62px!important;line-height:.9!important}#gt hr{width:96px;border:0;border-top:1px solid #ffffff59;margin:3px 0 4px}#gt #v2{font-size:27px}#wl{font-size:12px;color:var(--mut)}
+#left{position:absolute;width:min(200px,23cqw);padding:10px 12px}
+#left p{margin:0 0 2px;color:var(--mut);font-size:13px}#left b{font-size:24px}#left div+div{margin-top:9px}
+#goal b.up{color:#7fe08a}#goal b.dn{color:#ffb08c}
+#right{position:absolute;right:max(10px,env(safe-area-inset-right));width:min(230px,25cqw);overflow:hidden;pointer-events:auto;cursor:pointer}#right.big{width:min(400px,62cqw);z-index:5}#right.big #map{aspect-ratio:auto;height:clamp(300px,calc(100cqh - 262px),660px)}#right.big #gr,#right.big #prof{display:none}
+#right canvas{width:100%}#map{aspect-ratio:1.25}#prof{aspect-ratio:3.6;background:#0c222d}
+#mx{position:absolute;left:7px;top:7px;font:600 12px/1 sans-serif;background:var(--p);border-radius:6px;padding:5px 7px}#right.big #mx{font-size:0}#right.big #mx:after{content:'縮小';font-size:12px}
+#gr{position:absolute;right:8px;top:8px;background:var(--p);border-radius:7px;padding:5px 9px;font-size:21px}
+#next{gap:0 8px;padding:6px 10px;font-size:14px;display:flex;justify-content:space-between}
+#fps{margin-top:8px;font-size:12px;color:var(--mut)}
+#bar{position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:96cqw;pointer-events:auto}
+#say{position:absolute;left:50%;top:38%;transform:translateX(-50%);font-size:26px;font-weight:700;text-shadow:0 2px 8px #0009;text-align:center;opacity:0;transition:opacity .5s}
+#menu{position:absolute;inset:0;display:flex;align-items:end;padding:max(20px,4vh) max(20px,5vw);background:linear-gradient(90deg,rgba(6,24,34,.86),rgba(6,24,34,.35) 60%,transparent);overflow:auto}
+#menu.off{display:none}#menu form{width:min(430px,100%);margin:auto 0}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.08;margin:0 0 10px;text-wrap:balance}#menu p{margin:0 0 16px;color:#dbe8ed}
+label{display:block;margin-bottom:12px}label span{display:block;margin-bottom:4px}
+select,input{width:100%;min-height:46px;font-size:16px;border:1px solid #ffffff40;border-radius:8px;background:#0c222dcc;padding:0 12px}
+[hidden]{display:none!important}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.three{grid-template-columns:repeat(3,1fr)}#go{background:var(--hot);color:#1c0a00;font-weight:700;font-size:19px;width:100%;min-height:54px}#go:disabled{background:#54707c;color:#fff}
+#res{width:100%;margin-top:8px}small{display:block;margin-top:14px;color:#c5d5dc;font-size:13px}a{color:#8fe0ee}
+@container stage (max-width:1320px){#bar{left:max(10px,env(safe-area-inset-left));transform:none;justify-content:flex-start;max-width:calc(100cqw - 330px)}#dev{bottom:122px!important}}@container stage (max-width:760px){#gd{width:150px;height:150px}#w{font-size:44px!important}#gt em{font-size:16px;height:16px}#gt #v2{font-size:20px}#gt hr{margin:1px 0 2px}#gs b{font-size:23px}#ga{flex-direction:column;gap:2px;bottom:122px}#gs{display:flex;gap:12px;padding:0}#gs span{font-size:12px}#gs div:last-child{display:none}#bar{max-width:96cqw}#left{display:none}#mid{left:10px;transform:none;align-items:flex-start}#top{width:60cqw}#right{width:33cqw}#row b{font-size:19px}#row span{font-size:13px}#bar button{padding:0 10px}#next span{display:block}#next{flex-wrap:wrap}}
+@container stage (max-height:480px){#gd{width:132px;height:132px}#w{font-size:38px!important}#gt em{font-size:14px;height:14px}#gt #v2{font-size:18px}#gs{padding:0;gap:1px}#gs b{font-size:19px}#left{display:none}#prof{display:none}#right{width:19cqw}}
+.clean #mid #top,.clean #left,.clean #right,.clean #fps{display:none}
+fieldset{border:0;margin:0 0 12px;padding:0}legend{padding:0;margin-bottom:4px}
+#btb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#btb button{min-height:62px;padding:6px 8px;border:1px solid #ffffff40;line-height:1.25;overflow:hidden}#btb b,#btb span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#btb span{font-size:13px;color:var(--mut)}#btb .on{border-color:#7fe08a}#btb .on span{color:#7fe08a}#btb .wait,#btb .re{border-color:#ffc36b}#btb .wait span,#btb .re span{color:#ffc36b}
+#btx{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:8px}#btx[hidden]{display:none}.ck{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;min-height:44px}.ck input{width:22px;min-height:22px;height:22px;flex:none}.ck span{margin:0}#zero{flex:none}
+#menu #btm{margin:8px 0 0;font-size:14px}#btm:empty{display:none}
+#rides{margin-top:16px}#rides h2{font-size:17px;margin:0 0 6px}.ride{padding:10px 0;border-top:1px solid #ffffff2e}.ride p{margin:0 0 8px!important;font-size:14px}.ride div{display:flex;gap:8px;flex-wrap:wrap}.ride button{font-size:14px}
+#dev{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:70px;padding:7px 11px;font-size:13px;line-height:1.55}#dev i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#7fe08a}#dev i.re{background:#ff7a5c}#dev[hidden],button[hidden]{display:none}
+.clean #dev,.clean #ga{display:none}
+#vid{position:fixed;right:0;top:0;bottom:0;width:var(--v,42%);background:#07161e;display:flex;flex-direction:column;justify-content:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0}#vid[hidden]{display:none}
+#vf{width:100%;aspect-ratio:16/9;background:#000;flex:none;max-height:calc(100% - 64px)}#vf iframe{width:100%;height:100%;border:0;display:block}#vq{display:flex;gap:6px;padding:8px}#vq input{flex:1;min-height:44px}#vq button{flex:none;padding:0 11px}#vm{margin:0 10px;font-size:13px;color:var(--mut)}
+.v #stage{right:var(--v,42%)}@media(orientation:portrait){.v #stage{right:0;top:var(--v,42%)}#vid{left:0;width:auto;bottom:auto;height:var(--v,42%)}#vf{width:auto;height:calc(100% - 64px);margin:0 auto;max-width:100%}}
+#bar button{padding:0 11px;white-space:nowrap}#pwr{display:flex;background:var(--p);border-radius:8px}#pwr button{background:none;font-size:24px;min-width:48px}#pwr button:active{background:var(--hot)}#pv{position:relative;min-width:78px;text-align:center;line-height:1;height:44px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;box-sizing:border-box}#pv small{position:absolute;left:0;right:0;top:3px;margin:0;font-size:11px;line-height:1;color:var(--mut)}#pv b{font-size:24px;line-height:.92;display:inline-block;transform-origin:50% 100%}#pv i{font:600 13px "Barlow Condensed",sans-serif;margin-left:2px}#pd{position:absolute;left:50%;bottom:100%;font:italic 700 30px/1 "Barlow Condensed",sans-serif;transform:translate(-50%,6px);opacity:0;white-space:nowrap;text-shadow:0 2px 6px #000b}#right{z-index:2}
+</style></head><body>
+<div id="stage"><canvas id="gl"></canvas>
+<div id="hud">
+ <div id="left" class="box"><div><b id="lap" style="font-size:17px"></b></div><div><p>平均功率</p><b class="n" id="avgw">0</b> W</div><div><p>平均時速</p><b class="n" id="avgv">0.0</b> km/h</div><div id="goal"><p>比 6:45 目標</p><b class="n" id="gap">0:00</b></div><div><p id="reml">到八嗡嗡折返</p><b class="n" id="rem">0</b> km</div><div id="fps"></div></div>
+ <div id="mid"><b id="t">00:00:00</b><div id="top" class="box"><div id="row"><div><b class="n" id="v">0.0</b><span>km/h</span></div><div><b class="n" id="d">0.00</b><span>km</span></div><div><b class="n" id="up">0</b><span>爬升 m</span></div></div>
+</div></div>
+ <div id="ga"><div id="gs"><div><span>心率</span><b class="n" id="hr">—</b><i>bpm</i></div><div><span>踏頻</span><b class="n" id="rpm">0</b><i>rpm</i></div><div><span>推重比</span><b class="n" id="wkg">0</b><i>W/kg</i></div></div><div id="gd"><canvas id="gc"></canvas><div id="gt"><em id="z">Z1</em><p><b class="n" id="w">0</b><i>W</i></p><hr><p id="gv"><b class="n" id="v2">0.0</b><i>km/h</i></p><span id="wl">模擬</span></div></div></div>
+ <div id="right" class="box"><canvas id="map" aria-label="路線地圖，點一下看全線"></canvas><i id="mx">全線</i><div id="gr"><b class="n" id="g">0.0</b>%</div><canvas id="prof"></canvas><div id="next"><span id="nn"></span><span id="nd"></span></div></div>
+ <div id="say"></div><div id="dev" class="box" hidden></div>
+ <div id="bar"><button id="b-p">暫停</button><button id="b-mode" hidden>坡度模式</button><span id="pwr"><button id="b-m" aria-label="降低功率">−</button><output id="pv"><small id="pl">目標功率</small><b class="n" id="pn">150</b><i>W</i><em id="pd"></em></output><button id="b-a" aria-label="提高功率">＋</button></span><button id="b-s">倍速 1×</button><button id="b-v">視角</button><button id="b-q">畫質：中</button><button id="b-y">影片</button><button id="b-h">隱藏數據</button><button id="b-f">全螢幕</button><button id="b-e">選起點</button></div>
+</div>
+<div id="menu"><form><h1><span style="white-space:nowrap">中華大橋到</span><span style="white-space:nowrap">八嗡嗡，</span><span style="white-space:nowrap">騎兩圈</span></h1><p>去程走台 11 線，八嗡嗡右轉舊台 11 線，和平國小左轉回程。</p>
+<label><span>從哪裡開始</span><select id="from"></select></label>
+<fieldset id="bt"><legend>裝置</legend><div id="btb"><button type="button" data-k="pw"></button><button type="button" data-k="tr"></button><button type="button" data-k="hr"></button></div>
+<div id="btx" hidden><label class="ck"><input type="checkbox" id="all"><span>找不到裝置時，列出所有藍牙裝置</span></label><button type="button" id="zero" hidden>踏板歸零</button></div><p id="btm" role="status"></p></fieldset>
+<div class="two" id="modes" hidden><label><span>阻力模式</span><select id="im"><option value="sim">坡度（跟著路線起伏）</option><option value="erg">ERG（固定瓦數）</option></select></label><label><span>坡度感受</span><select id="id"><option value="1">100%，接近實際</option><option value="0.75">75%</option><option value="0.5">50%，比較輕鬆</option></select></label></div>
+<div class="two three"><label><span id="iwl">功率（W）</span><input id="iw" type="number" inputmode="numeric" min="40" max="500" value="150"></label><label><span>FTP（W）</span><input id="if" type="number" inputmode="numeric" min="80" max="500" value="200"></label><label><span>體重（kg）</span><input id="ik" type="number" inputmode="decimal" min="35" max="150" value="70"></label></div>
+<div class="two"><label><span>車架文字</span><input id="itf" type="text" maxlength="14" placeholder="CT226" autocomplete="off"></label><label><span>輪組文字</span><input id="itw" type="text" maxlength="14" placeholder="CT226" autocomplete="off"></label></div>
+<button id="go" type="button" disabled>載入路線中…</button><button id="res" type="button" hidden></button>
+<div id="rides" hidden></div>
+<small>海岸線與地名取自 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>。地標依照片與地圖製作，房屋與植物的外觀為示意。</small></form></div>
+</div><section id="vid" hidden><div id="vf"></div><form id="vq"><input id="vu" type="text" inputmode="url" placeholder="貼上 YouTube 連結" autocomplete="off" aria-label="YouTube 連結"><button>播放</button><button type="button" id="vs">大小</button><button type="button" id="vx">關閉</button></form><p id="vm" role="status"></p></section>
+<script src="lib/three.min.js"></script>
+<script src="world.js"></script><script src="landmarks.js"></script><script src="rider.js"></script><script src="me.js"></script><script src="ble.js"></script><script src="rec.js"></script><script src="main.js"></script>
+</body></html>
