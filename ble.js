@@ -1,6 +1,7 @@
 // 藍牙：踏板功率（CPS）、訓練台（FTMS）、心率帶（HRS）
 window.BLE=(()=>{
-const S={pw:0x1818,tr:0x1826,hr:0x180d},NAME={pw:'踏板',tr:'訓練台',hr:'心率帶'},now=()=>performance.now()/1000;
+const u=n=>'0000'+n.toString(16).padStart(4,'0')+'-0000-1000-8000-00805f9b34fb', // Bluefy 只收完整代碼，簡寫數字會被直接拒絕
+S={pw:u(0x1818),tr:u(0x1826),hr:u(0x180d)},NAME={pw:'踏板',tr:'訓練台',hr:'心率帶'},now=()=>performance.now()/1000;
 const D={};for(const k in S)D[k]={k,st:'off',name:'',dev:null,at:0,try:0};
 const V={pw:null,cad:null,bal:null,tw:null,tcad:null,hr:null};let onChange=()=>{},log=()=>{};
 const has=()=>!!(navigator.bluetooth&&navigator.bluetooth.requestDevice);
@@ -25,20 +26,24 @@ const pump=async()=>{if(!cp||!want||busy||D.tr.st!=='on')return;const b=bytesOf(
 setInterval(pump,500);
 // ---- 連線 ----
 const setup={
- async pw(g){const s=await g.getPrimaryService(S.pw);cr=null;await sub(s,0x2a63,power);D.pw.cp=null;try{const c=await s.getCharacteristic(0x2a66);c.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;if(v.getUint8(0)===0x20&&D.pw.zres){D.pw.zres(v.getUint8(2)===1?(v.byteLength>=5?v.getInt16(3,true):0):null);D.pw.zres=null}});await c.startNotifications();D.pw.cp=c}catch{}},
- async tr(g){const s=await g.getPrimaryService(S.tr);await sub(s,0x2ad2,bike);range=[0,2000];try{const v=await(await s.getCharacteristic(0x2ad8)).readValue();const lo=v.getInt16(0,true),hi=v.getInt16(2,true);if(hi>lo&&hi>50)range=[Math.max(0,lo),hi]}catch{}
-  cp=null;ctl=false;sent=null;try{const c=await sub(s,0x2ad9,v=>{if(v.getUint8(0)===0x80&&ack&&v.getUint8(1)===ack.op)ack.res(v.getUint8(2))});cp=c;await take();D.tr.ctl=ctl}catch(e){cp=null;D.tr.ctl=false;log(e)}},
- async hr(g){await sub(await g.getPrimaryService(S.hr),0x2a37,heart)}};
+ async pw(g){const s=await g.getPrimaryService(S.pw);cr=null;await sub(s,u(0x2a63),power);D.pw.cp=null;try{const c=await s.getCharacteristic(u(0x2a66));c.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;if(v.getUint8(0)===0x20&&D.pw.zres){D.pw.zres(v.getUint8(2)===1?(v.byteLength>=5?v.getInt16(3,true):0):null);D.pw.zres=null}});await c.startNotifications();D.pw.cp=c}catch{}},
+ async tr(g){const s=await g.getPrimaryService(S.tr);await sub(s,u(0x2ad2),bike);range=[0,2000];try{const v=await(await s.getCharacteristic(u(0x2ad8))).readValue();const lo=v.getInt16(0,true),hi=v.getInt16(2,true);if(hi>lo&&hi>50)range=[Math.max(0,lo),hi]}catch{}
+  cp=null;ctl=false;sent=null;try{const c=await sub(s,u(0x2ad9),v=>{if(v.getUint8(0)===0x80&&ack&&v.getUint8(1)===ack.op)ack.res(v.getUint8(2))});cp=c;await take();D.tr.ctl=ctl}catch(e){cp=null;D.tr.ctl=false;log(e)}},
+ async hr(g){await sub(await g.getPrimaryService(S.hr),u(0x2a37),heart)}};
 const set=(d,st)=>{d.st=st;onChange(d)};
-const open=async d=>{const g=await wait(d.dev.gatt.connect(),15000,'連不上');await wait(setup[d.k](g),20000,'讀取裝置失敗');d.at=now();d.try=0;set(d,'on')};
+const open=async d=>{const g=await wait(d.dev.gatt.connect(),15000,'連不上');await wait(setup[d.k](g),20000,'讀不到資料');d.at=now();d.try=0;set(d,'on')};
 const lost=d=>{if(d.st==='off')return;if(d.k==='tr'){cp=null;ack=null}set(d,'re');retry(d)};
 const retry=d=>{clearTimeout(d.tm);d.tm=setTimeout(async()=>{if(d.st!=='re')return;try{await open(d)}catch(e){log(e);if(d.st==='re'){d.try++;retry(d)}}},Math.min(1500+d.try*1500,8000))};
-const connect=async(k,all)=>{const d=D[k];if(!has())throw new Error('這個瀏覽器不支援藍牙');const opt=[S.pw,S.tr,S.hr,0x180f];
+const why=e=>e==null?'空白':typeof e==='object'?[e.name,e.message].filter(Boolean).join(' ')||'不明':String(e);
+const connect=async(k,all)=>{const d=D[k];if(!has())throw new Error('這個瀏覽器不支援藍牙');const own=[S[k]];
  const f=k==='tr'?[{services:[S.tr]},{namePrefix:'ThinkRider'},{namePrefix:'THINK'},{namePrefix:'XX'}]:[{services:[S[k]]}];
- const dev=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:opt}:{filters:f,optionalServices:opt});
+ const any={acceptAllDevices:true,optionalServices:own},ways=all?[any,{acceptAllDevices:true}]:[{filters:f,optionalServices:own},{filters:[{services:own}]},any];
+ // 不到 0.8 秒就被拒絕，代表清單根本沒打開，換一種問法再試
+ let dev,last;for(const o of ways){const t=now();try{dev=await navigator.bluetooth.requestDevice(o);break}catch(e){last=e;log(e);if(now()-t>.8||e?.name==='NotFoundError'||e?.name==='AbortError'){const x=new Error('沒有選到裝置');x.name='NotFoundError';throw x}}}
+ if(!dev)throw new Error('裝置清單打不開（代碼 '+why(last)+'）。請確認 iPad 的藍牙有開，把瀏覽器整個關掉重開再試。');
  for(const o in D)if(o!==k&&D[o].dev&&D[o].dev.id===dev.id)throw new Error('這台已經當作「'+NAME[o]+'」連線了，請選另一台');
- if(d.dev&&d.dev!==dev)drop(k);d.dev=dev;d.name=dev.name||NAME[k];if(!dev._ct){dev._ct=1;dev.addEventListener('gattserverdisconnected',()=>{if(d.dev===dev)lost(d)})}
- set(d,'wait');try{await open(d)}catch(e){d.st='off';try{dev.gatt.disconnect()}catch{}set(d,'off');throw e}};
+ if(d.dev&&d.dev!==dev)drop(k);d.dev=dev;d.name=dev.name||NAME[k];if(!dev._ct){dev._ct=1;try{dev.addEventListener('gattserverdisconnected',()=>{if(d.dev===dev)lost(d)})}catch(e){log(e)}}
+ set(d,'wait');try{await open(d)}catch(e){d.st='off';try{dev.gatt.disconnect()}catch{}set(d,'off');throw new Error('找到 '+d.name+' 了，但連不起來（'+why(e)+'）。先關掉其他正在用它的 App 或車錶，再試一次。')}};
 const drop=k=>{const d=D[k];clearTimeout(d.tm);d.st='off';if(k==='tr')cp=null;try{d.dev?.gatt.disconnect()}catch{}onChange(d)};
 // 3 秒沒收到資料就當作沒有
 const fresh=k=>D[k].st==='on'&&now()-D[k].at<3;
