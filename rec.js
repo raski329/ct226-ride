@@ -7,7 +7,7 @@ const st=(n,m)=>db.transaction(n,m).objectStore(n);
 const meta=async()=>{if(!cur)return;db?await P(st('rides','readwrite').put({...cur})):mem.r[cur.id]={...cur}};
 const flush=async()=>{if(!cur||!buf.length)return;const k={id:cur.id,seq:seq++,d:buf};buf=[];db?await P(st('pts','readwrite').put(k)):mem.p.push(k);await meta()};
 const start=async id=>{await ready;await flush();const old=id&&(db?await P(st('rides').get(id)):mem.r[id]);if(old){cur=old;seq=old.n+1e6*0+Math.ceil(Date.now()/1000)}else{const t=Date.now();cur={id:t,start:t,n:0,dist:0,sec:0,wj:0,hj:0,hn:0,up:0,real:false};seq=0}return cur.id};
-// p：[時間 ms, 緯度, 經度, 高度, 距離 m, 功率, 心率, 踏頻, 時速 m/s, 坡度 %, 訓練台功率, 圈, 踏板平衡 %]
+// p：[時間 ms, 緯度, 經度, 高度, 距離 m, 功率, 心率, 踏頻, 時速 m/s, 坡度 %, 訓練台功率, 圈, 踏板平衡 %, 這個 % 是哪一腳]
 const add=p=>{if(!cur)return;buf.push(p);cur.n++;cur.sec++;cur.dist=p[4];cur.wj+=p[5]||0;if(p[6]){cur.hj+=p[6];cur.hn++}if(buf.length>=10)flush().catch(console.warn)};
 const list=async()=>{await ready;const a=db?await P(st('rides').getAll()):Object.values(mem.r);return a.filter(r=>r.sec>30).sort((x,y)=>y.start-x.start)};
 const points=async id=>{await ready;if(cur&&cur.id===id)await flush();const a=db?await P(st('pts').getAll(IDBKeyRange.bound([id,0],[id,Infinity]))):mem.p.filter(k=>k.id===id);return a.sort((x,y)=>x.seq-y.seq).flatMap(k=>k.d)};
@@ -20,7 +20,7 @@ const tcx=p=>{const o=['<?xml version="1.0" encoding="UTF-8"?>\n<TrainingCenterD
   for(const a of L)o.push(`<Trackpoint><Time>${iso(a[0])}</Time><Position><LatitudeDegrees>${a[1]}</LatitudeDegrees><LongitudeDegrees>${a[2]}</LongitudeDegrees></Position><AltitudeMeters>${a[3]}</AltitudeMeters><DistanceMeters>${a[4]}</DistanceMeters>`+(a[6]?`<HeartRateBpm><Value>${a[6]}</Value></HeartRateBpm>`:'')+(a[7]!=null?`<Cadence>${Math.min(254,a[7])}</Cadence>`:'')+`<Extensions><x:TPX><x:Speed>${a[8]}</x:Speed><x:Watts>${a[5]||0}</x:Watts></x:TPX></Extensions></Trackpoint>`);
   o.push('</Track></Lap>');i=j}
  o.push('</Activity></Activities></TrainingCenterDatabase>');return o.join('')};
-const csv=p=>'time,lat,lon,alt_m,dist_m,power_w,hr,cadence,speed_mps,grade_pct,trainer_w,lap,balance_pct\n'+p.map(a=>[iso(a[0]),...a.slice(1)].map(v=>v??'').join()).join('\n');
+const csv=p=>'time,lat,lon,alt_m,dist_m,power_w,hr,cadence,speed_mps,grade_pct,trainer_w,lap,balance_pct,balance_ref\n'+p.map(a=>[iso(a[0]),...a.slice(1)].map(v=>v??'').join()).join('\n');
 const save=async(id,kind)=>{const p=await points(id);if(!p.length)throw new Error('這筆紀錄沒有資料');const d=new Date(id),z=n=>String(n).padStart(2,'0'),name=`CT226_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.${kind}`,type=kind==='csv'?'text/csv':'application/vnd.garmin.tcx+xml',body=kind==='csv'?csv(p):tcx(p);
  const file=new File([body],name,{type});return{file,name,body}};
 return{start,add,flush,list,points,del,np,tcx,csv,save,get id(){return cur&&cur.id},get cur(){return cur}}

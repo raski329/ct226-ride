@@ -53,6 +53,6 @@ const fresh=k=>D[k].st==='on'&&now()-D[k].at<3;
 const zero=()=>new Promise((r,j)=>{const c=D.pw.cp;if(!c||D.pw.st!=='on')return j(new Error('踏板不支援從這裡歸零，請用 Magene App'));D.pw.zres=v=>v===null?j(new Error('歸零失敗，請讓踏板靜止後再試')):r(v);put(c,new Uint8Array([0x0c])).catch(j);setTimeout(()=>{if(D.pw.zres){D.pw.zres=null;j(new Error('踏板沒有回應歸零'))}},12000)});
 return{D,V,NAME,has,connect,drop,fresh,zero,set want(w){want=w},get want(){return want},get sent(){return sent},get canControl(){return!!cp&&ctl},on:f=>onChange=f,onLog:f=>log=f,
  // 目前可用的功率與踏頻：踏板優先，斷線才用訓練台
- read(){const a=fresh('pw'),b=fresh('tr');return{src:a?'pw':b&&V.tw!=null?'tr':null,w:a?V.pw:b?V.tw:null,cad:a&&V.cad!=null?V.cad:b?V.tcad:null,tw:b?V.tw:null,hr:fresh('hr')&&V.hr?V.hr:null,bal:a?V.bal:null}},
+ read(){const a=fresh('pw'),b=fresh('tr');return{src:a?'pw':b&&V.tw!=null?'tr':null,w:a?V.pw:b?V.tw:null,cad:a&&V.cad!=null?V.cad:b?V.tcad:null,tw:b?V.tw:null,hr:fresh('hr')&&V.hr?V.hr:null,bal:a&&V.pw>0?V.bal:null,side:V.balLeft?'left':'unknown'}},
  used:()=>D.pw.st!=='off'||D.tr.st!=='off'}
 })();
