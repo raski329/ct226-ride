@@ -7,7 +7,7 @@ const V={pw:null,cad:null,bal:null,tw:null,tcad:null,hr:null};let onChange=()=>{
 const has=()=>!!(navigator.bluetooth&&navigator.bluetooth.requestDevice);
 const wait=(p,ms,m)=>new Promise((r,j)=>{const t=setTimeout(()=>j(new Error(m||'逾時')),ms);p.then(v=>{clearTimeout(t);r(v)},e=>{clearTimeout(t);j(e)})});
 const put=(c,b)=>c.writeValueWithResponse?c.writeValueWithResponse(b):c.writeValue(b);
-const sub=async(svc,uuid,fn)=>{const c=await svc.getCharacteristic(uuid);c.addEventListener('characteristicvaluechanged',e=>{try{fn(e.target.value)}catch(x){log(x)}});await c.startNotifications();return c};
+const sub=async(svc,uuid,fn)=>{const c=await svc.getCharacteristic(uuid),n=!c._fn;c._fn=fn;if(n)c.addEventListener('characteristicvaluechanged',e=>{try{c._fn(e.target.value)}catch(x){log(x)}});await c.startNotifications();return c};
 // ---- 解析 ----
 let cr=null,crAt=0;
 const power=d=>{const f=d.getUint16(0,true);V.pw=d.getInt16(2,true);let i=4;if(f&1){V.bal=d.getUint8(i)/2;V.balLeft=!!(f&2);i++}if(f&4)i+=2;if(f&16)i+=6;
@@ -31,10 +31,13 @@ const setup={
   cp=null;ctl=false;sent=null;try{const c=await sub(s,u(0x2ad9),v=>{if(v.getUint8(0)===0x80&&ack&&v.getUint8(1)===ack.op)ack.res(v.getUint8(2))});cp=c;await take();D.tr.ctl=ctl}catch(e){cp=null;D.tr.ctl=false;log(e)}},
  async hr(g){await sub(await g.getPrimaryService(S.hr),u(0x2a37),heart)}};
 const set=(d,st)=>{d.st=st;onChange(d)};
-const open=async d=>{const g=await wait(d.dev.gatt.connect(),15000,'連不上');await wait(setup[d.k](g),20000,'讀不到資料');d.at=now();d.try=0;set(d,'on')};
-const lost=d=>{if(d.st==='off')return;if(d.k==='tr'){cp=null;ack=null}set(d,'re');retry(d)};
-const retry=d=>{clearTimeout(d.tm);d.tm=setTimeout(async()=>{if(d.st!=='re')return;try{await open(d)}catch(e){log(e);if(d.st==='re'){d.try++;retry(d)}}},Math.min(1500+d.try*1500,8000))};
+const open=async d=>{d.busy=true;try{if(d.stale){try{d.dev.gatt.disconnect()}catch{}await new Promise(r=>setTimeout(r,400))}const g=await wait(d.dev.gatt.connect(),12000,'連不上');await wait(setup[d.k](g),15000,'讀不到資料');d.at=now();d.try=0;d.stale=false}finally{d.busy=false}set(d,'on')};
+const lost=d=>{if(d.st!=='on'||d.busy)return;if(d.k==='tr'){cp=null;ack=null}set(d,'re');retry(d)};
+const retry=d=>{clearTimeout(d.tm);d.tm=setTimeout(async()=>{if(d.st!=='re')return;try{await open(d)}catch(e){log(e);d.stale=true;if(d.st==='re'){d.try++;retry(d)}}},Math.min(1500+d.try*1500,8000))};
 const why=e=>e==null?'空白':typeof e==='object'?[e.name,e.message].filter(Boolean).join(' ')||'不明':String(e);
+// 有些瀏覽器斷線時不會通知（例如切到別的 App 再回來），所以太久沒收到資料就當作斷線重連
+const QUIET={pw:12,tr:6,hr:8};let seen=now();
+setInterval(()=>{const t=now(),slept=t-seen>4;seen=t;if(slept){for(const k in D)D[k].at=Math.max(D[k].at,t-QUIET[k]+3);return}for(const k in D){const d=D[k];if(d.st==='on'&&!d.busy&&t-d.at>QUIET[k]){log(k+' 沒有訊號，重新連線');d.stale=true;lost(d)}}},1000);
 const connect=async(k,all)=>{const d=D[k];if(!has())throw new Error('這個瀏覽器不支援藍牙');const own=[S[k]];
  const f=k==='tr'?[{services:[S.tr]},{namePrefix:'ThinkRider'},{namePrefix:'THINK'},{namePrefix:'XX'}]:[{services:[S[k]]}];
  const any={acceptAllDevices:true,optionalServices:own},ways=all?[any,{acceptAllDevices:true}]:[{filters:f,optionalServices:own},{filters:[{services:own}]},any];
@@ -42,7 +45,7 @@ const connect=async(k,all)=>{const d=D[k];if(!has())throw new Error('這個瀏�
  let dev,last;for(const o of ways){const t=now();try{dev=await navigator.bluetooth.requestDevice(o);break}catch(e){last=e;log(e);if(now()-t>.8||e?.name==='NotFoundError'||e?.name==='AbortError'){const x=new Error('沒有選到裝置');x.name='NotFoundError';throw x}}}
  if(!dev)throw new Error('裝置清單打不開（代碼 '+why(last)+'）。請確認 iPad 的藍牙有開，把瀏覽器整個關掉重開再試。');
  for(const o in D)if(o!==k&&D[o].dev&&D[o].dev.id===dev.id)throw new Error('這台已經當作「'+NAME[o]+'」連線了，請選另一台');
- if(d.dev&&d.dev!==dev)drop(k);d.dev=dev;d.name=dev.name||NAME[k];if(!dev._ct){dev._ct=1;try{dev.addEventListener('gattserverdisconnected',()=>{if(d.dev===dev)lost(d)})}catch(e){log(e)}}
+ clearTimeout(d.tm);if(d.dev&&d.dev!==dev){const o=d.dev;d.dev=null;try{o.gatt.disconnect()}catch{}}d.dev=dev;d.stale=false;d.name=dev.name||NAME[k];if(!dev._ct){dev._ct=1;try{dev.addEventListener('gattserverdisconnected',()=>{if(d.dev===dev)lost(d)})}catch(e){log(e)}}
  set(d,'wait');try{await open(d)}catch(e){d.st='off';try{dev.gatt.disconnect()}catch{}set(d,'off');throw new Error('找到 '+d.name+' 了，但連不起來（'+why(e)+'）。先關掉其他正在用它的 App 或車錶，再試一次。')}};
 const drop=k=>{const d=D[k];clearTimeout(d.tm);d.st='off';if(k==='tr')cp=null;try{d.dev?.gatt.disconnect()}catch{}onChange(d)};
 // 3 秒沒收到資料就當作沒有
