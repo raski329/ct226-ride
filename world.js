@@ -1,3 +1,5 @@
+// 貼字鏤空：和不透明物件一起畫，iPad 才不會漏畫
+window.CUT=m=>{m.alphaToCoverage=true;m.alphaTest=.02;m.customProgramCacheKey=()=>'cut';m.onBeforeCompile=s=>{s.fragmentShader='#undef OPAQUE\n'+s.fragmentShader.replace('#include <alphatest_fragment>','diffuseColor.a=clamp((diffuseColor.a-.5)/max(fwidth(diffuseColor.a),.08)+.5,0.,1.);if(diffuseColor.a<.02)discard;')};return m};
 // 世界：路線、地形、海、天空、道路、植物、房屋。座標 x=東, z=-北, 公尺
 // 路線陣列：0..A 為去程（末段走八嗡嗡舊台 11 線），A..N 為回程的台 11 線，走到底接回去程 SJ 處
 const W={};
