@@ -290,7 +290,7 @@ W.init=(sc,ren)=>{scene=sc;W.srInit();scene.fog=new T.FogExp2(FOG,.0000919);sky=
  for(const k in DEF){const[g,m,n]=DEF[k],i=new T.InstancedMesh(g,m,n);i.userData.max=n;i.count=0;i.frustumCulled=false;i.castShadow=!NOSH.has(k);i.receiveShadow=/^h|bung|shed/.test(k);if(/^(tree|casu|palm|betel|f\d|bush|pand|tuft|gr|h\d|bung|shed)/.test(k))i.setColorAt(0,col.set(0xffffff));inst[k]=i;scene.add(i)}
  const fw2=gw*G,fh=gh*G;for(let a=0;a<4;a++)for(let b=0;b<5;b++)scene.add(patch(ox+a*fw2/4,-oy-fh+b*7300,7300,40,mF,-4));
  const LI=new T.Mesh(new T.ConeGeometry(1900,420,9,3),new T.MeshBasicMaterial({color:0xa3bcc8,fog:false}));LI.scale.z=1.6;LI.position.set(34800,60,11000);scene.add(LI);
- if(W.landmarks){const b=new Set(scene.children);W.landmarks(scene);pack(scene.children.filter(o=>!b.has(o)))}};
+ if(W.landmarks){const b=new Set(scene.children);W.landmarks(scene);pack(scene.children.filter(o=>!b.has(o)&&!o.userData.dyn))}};
 W.update=(s,x,z,cam,t,max=1)=>{U.uC.value.set(x,z);sky.position.copy(cam.position);water.position.set(x,0,z);water.material.uniforms.t.value=t;U.uT.value=t;grass(s,x,z,cam);cullL(x,z);doChunks(s,x,z);return doTiles(x,z,max)};
 W.rebuild=(s,x,z)=>doChunks(s,x,z,true);
 }
