@@ -1,4 +1,4 @@
-// 騎乘紀錄：每秒一筆，分段存在這台裝置的 IndexedDB，不上傳
+// 騎乘紀錄：每秒一筆，分段存在這台裝置的 IndexedDB；上傳由 cloud.js 負責，要使用者自己設定才會傳
 window.REC=(()=>{
 let db=null,cur=null,buf=[],seq=0;const mem={r:{},p:[]};
 const P=r=>new Promise((a,b)=>{r.onsuccess=()=>a(r.result);r.onerror=()=>b(r.error)});
