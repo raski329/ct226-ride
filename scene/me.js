@@ -86,7 +86,7 @@ for(const x of[-1,1]){b2(loft([k(V(.027*x,.278,-.03),.012,.028),k(V(.05*x,.298,-
  b2(loft([k(V(.012*x,.664,.452),.019,.042),k(V(.040*x,.60,.474),.013,.038),k(V(.053*x,.47,.522),.0095,.030),k(V(.056*x,.345,.572),.0078,.016)],16,{sq:.85}))}
 b2(sph(V(0,.660,.452),.034,.024,.045))}
 bake(F0,BK0[0]);bake(F1,BK1[0]);
-g.userData.bike=n=>{for(const o of BK0)o.visible=!n;for(const o of BK1)o.visible=!!n};
+g.userData.bike=n=>{for(const o of BK0)o.visible=!n;for(const o of BK1)o.visible=!!n;mint.color.set(n?0x17191d:0xa9e0d3);capM.color.set(n?0x3a3e45:0x22262a)};
 for(const[z,x]of[[RZ,.071],[FZ,.066]])add(new T.CylinderGeometry(.009,.009,x*2,14).rotateZ(Math.PI/2).translate(0,R,z),blk);
 // 卡鉗
 add(at(rbox(.028,.062,.034,.006),.052,.392,.565,-.35),blk);add(at(rbox(.028,.034,.06,.006),.05,.36,-.355,.2),blk);
