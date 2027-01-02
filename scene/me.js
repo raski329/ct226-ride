@@ -64,19 +64,22 @@ for(const x of[-1,1]){bl(loft([k(V(.026*x,.275,-.03),.012,.022),k(V(.05*x,.30,-.
  bl(loft([k(V(.012*x,.665,.452),.018,.032),k(V(.040*x,.60,.475),.0125,.031),k(V(.053*x,.47,.523),.0095,.024),k(V(.056*x,.345,.572),.008,.014)],16),1,2,()=>0)}
 bl(sph(V(0,.662,.452),.034,.022,.036),1,2,()=>0);
 // ---- 第二台：空力公路車，深藍到藍紫 ----
-{const pn1=new T.MeshPhysicalMaterial({color:0x060832,roughness:.32,metalness:.85,clearcoat:.5,clearcoatRoughness:.04,envMap:env,envMapIntensity:.45}),uG={value:new T.Color(0x1a2cff)},uK={value:new T.Vector3(.42,.028,.7)};
+{const pn1=new T.MeshPhysicalMaterial({color:0x0b0f3a,roughness:.34,metalness:.75,clearcoat:.8,clearcoatRoughness:.04,envMap:env,envMapIntensity:.5}),uG={value:new T.Color(0x1a2cff)},uK={value:new T.Vector3(.30,.026,1.)},uL={value:.06};
 // 珠光漆：受光面浮出一層寶藍，側光處偏藍紫，近看有細亮片
-pn1.customProgramCacheKey=()=>'me-pearl';pn1.onBeforeCompile=q=>{q.uniforms.uG=uG;q.uniforms.uK=uK;q.vertexShader='varying vec3 vPf;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPf=transformed;');q.fragmentShader='varying vec3 vPf;uniform vec3 uG;uniform vec3 uK;\nfloat hf(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}\n'+q.fragmentShader.replace('#include <opaque_fragment>',`
- {vec3 vd=normalize(vViewPosition);float nv=clamp(dot(normal,vd),0.,1.),fk=1.-smoothstep(.5,1.5,length(fwidth(vPf))*520.),f=1.+fk*uK.z*(step(.86,hf(floor(vPf*520.)))*4.-.56);vec3 gl=uG*uK.y*pow(nv,2.);
+pn1.customProgramCacheKey=()=>'me-pearl';pn1.onBeforeCompile=q=>{q.uniforms.uG=uG;q.uniforms.uK=uK;q.uniforms.uL=uL;q.vertexShader='varying vec3 vPf;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPf=transformed;');q.fragmentShader='varying vec3 vPf;uniform vec3 uG;uniform vec3 uK;uniform float uL;\nfloat hf(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}\n'+q.fragmentShader.replace('#include <opaque_fragment>',`
+ {vec3 vd=normalize(vViewPosition),wn=inverseTransformDirection(normal,viewMatrix);float nv=clamp(dot(normal,vd),0.,1.),fk=1.-smoothstep(.5,1.6,length(fwidth(vPf))*620.),f=1.+fk*uK.z*(step(.84,hf(floor(vPf*620.)))*4.-.6);
+ // 上亮下暗，下緣收到接近黑
+ float up=smoothstep(-.75,.55,wn.y);outgoingLight*=mix(.30,1.,up)*mix(1.,f,.45);vec3 gl=uG*uK.y*up;
  #if NUM_DIR_LIGHTS>0
- vec3 ld=directionalLights[0].direction;float hh=clamp(dot(normal,normalize(ld+vd)),0.,1.);gl+=uG*uK.x*(pow(hh,18.)+.7*pow(hh,70.))*smoothstep(-.1,.3,dot(normal,ld));
+ vec3 ld=directionalLights[0].direction;float hh=clamp(dot(normal,normalize(ld+vd)),0.,1.);gl+=uG*uK.x*(pow(hh,14.)+.5*pow(hh,60.))*smoothstep(-.1,.3,dot(normal,ld));
  #endif
- gl+=vec3(.16,.05,.55)*pow(1.-nv,3.)*.25;outgoingLight+=gl*f*.5;}
-#include <opaque_fragment>`)};g.userData.pn1=pn1;g.userData.uK=uK;const b2=ge=>{F1.push([ge,pn1])},sq={sq:.62};
+ // 側光處偏紫；上緣一條細亮線（天空倒影）
+ gl+=vec3(.20,.07,.55)*pow(1.-nv,3.)*.10*up;outgoingLight+=gl*f*.5+vec3(.50,.56,.78)*uL*smoothstep(.62,.80,wn.y)*(1.-smoothstep(.86,.97,wn.y));}
+#include <opaque_fragment>`)};g.userData.pn1=pn1;g.userData.uK=uK;g.userData.uL=uL;const b2=ge=>{F1.push([ge,pn1])},sq={sq:.62};
 b2(loft([k(V(0,.742,.428),.021,.040),k(V(0,.66,.378),.0245,.050),k(V(0,.51,.244),.0255,.0435),k(V(0,.37,.108),.0275,.0435),k(V(0,.288,.02),.034,.042)],24,sq));
 b2(loft([k(V(0,.632,.458),.025,.046),k(V(0,.70,.430),.022,.047),k(V(0,.765,.408),.0215,.044),k(V(0,.806,.398),.021,.034)],24,{sq:.8}));
-b2(loft([k(V(0,.768,.405),.02,.036),k(V(0,.786,.33),.0225,.0215),k(V(0,.789,.2),.0225,.0165),k(V(0,.776,.02),.0205,.0155),k(V(0,.754,-.11),.0185,.0175),k(V(0,.738,-.172),.0175,.026)],22,{sq:.55}));
-b2(loft([k(BB,.032,.036),k(V(0,.37,-.032),.02,.036),k(V(0,.48,-.066),.0165,.038),k(V(0,.60,-.112),.0165,.044),k(V(0,.70,-.150),.0165,.038),k(V(0,.752,-.170),.0165,.030)],22,{sq:.8}));
+b2(loft([k(V(0,.768,.405),.02,.036),k(V(0,.786,.33),.0225,.0215),k(V(0,.789,.2),.0225,.0165),k(V(0,.776,.02),.0205,.0155),k(V(0,.757,-.10),.0175,.0165),k(V(0,.746,-.158),.0150,.0165)],22,{sq:.55}));
+b2(loft([k(BB,.032,.036),k(V(0,.37,-.032),.02,.036),k(V(0,.48,-.066),.0165,.038),k(V(0,.60,-.112),.0165,.044),k(V(0,.70,-.150),.0172,.038),k(V(0,.748,-.168),.0172,.033),k(V(0,.768,-.174),.0165,.030)],22,{sq:.8}));
 b2(new T.CylinderGeometry(.041,.041,.078,26).rotateZ(Math.PI/2).translate(0,.272,0));
 for(const x of[-1,1]){b2(loft([k(V(.027*x,.278,-.03),.012,.028),k(V(.05*x,.298,-.17),.0092,.024),k(V(.062*x,.332,-.36),.0078,.017),k(V(.062*x,.342,-.425),.007,.014)],16,{sq:.75}));
  b2(loft([k(V(.008*x,.548,-.108),.009,.021),k(V(.036*x,.524,-.165),.0075,.0145),k(V(.05*x,.45,-.275),.0062,.0125),k(V(.061*x,.356,-.412),.006,.012)],14));
@@ -97,8 +100,8 @@ add(loft([k(V(0,.735,-.165),.0135,.021),k(V(0,.85,-.198),.013,.02),k(V(0,.925,-.
 for(const x of[-.021,.021])add(pipe([V(x*.6,.955,.02),V(x,.94,-.08),V(x,.938,-.24),V(x*1.3,.962,-.30)],.0035,8,16),steel);
 add(loft([k(V(0,.968,.075),.012,.008),k(V(0,.974,.05),.019,.013),k(V(0,.976,-.04),.023,.015),k(V(0,.978,-.13),.043,.016),k(V(0,.984,-.21),.069,.017),k(V(0,.987,-.255),.062,.014),k(V(0,.984,-.28),.03,.008)],24),mat);
 add(loft([k(V(0,.885,-.262),.028,.045),k(V(0,.888,-.30),.038,.052),k(V(0,.895,-.37),.041,.046),k(V(0,.90,-.425),.036,.036),k(V(0,.902,-.44),.02,.022)],20,{sq:.6}),mat);add(at(rbox(.04,.028,.012,.004),0,.897,-.449),blk);add(at(rbox(.03,.018,.004,.0015),0,.897,-.457),red);for(const y of[.872,.916])add(new T.BoxGeometry(.0805,.003,.10).translate(0,y,-.335),blk);
-// ==== 上管包 ====
-add(loft([k(V(0,.852,.325),.018,.03),k(V(0,.852,.30),.027,.041),k(V(0,.848,.20),.028,.038),k(V(0,.84,.11),.026,.031),k(V(0,.834,.075),.018,.022)],20,{sq:.55}),mat);add(pipe([V(-.0235,.885,.30),V(0,.892,.27),V(0,.886,.18),V(0,.874,.09)],.002,6,18),steel);add(at(rbox(.047,.035,.022,.005),0,.787,.12),blk);
+// ==== 上管包（只有第一台有） ====
+{const Q=[],ad=(a,m)=>Q.push([a,m]);ad(loft([k(V(0,.852,.325),.018,.03),k(V(0,.852,.30),.027,.041),k(V(0,.848,.20),.028,.038),k(V(0,.84,.11),.026,.031),k(V(0,.834,.075),.018,.022)],20,{sq:.55}),mat);ad(pipe([V(-.0235,.885,.30),V(0,.892,.27),V(0,.886,.18),V(0,.874,.09)],.002,6,18),steel);ad(at(rbox(.047,.035,.022,.005),0,.787,.12),blk);const w=new T.Group;g.add(w);BK0.push(w);bake(Q,w)}
 // ==== 水壺 ====
 const bottle=(p,ax)=>{const q=new T.Quaternion().setFromUnitVectors(UP,ax),f=(ge,m)=>add(ge.applyQuaternion(q).translate(p.x,p.y,p.z),m),lt=(a,m)=>f(new T.LatheGeometry(a.map(b=>new T.Vector2(...b)),28),m);lt([[0,0],[.033,0],[.0365,.006],[.0365,.085],[.0335,.094],[.0335,.106],[.0365,.115],[.0365,.142],[.03,.154]],mint);lt([[.031,.15],[.032,.153],[.032,.172],[.026,.18],[.014,.183],[.013,.196],[0,.198]],capM);
  for(const s of[-1,1])f(pipe([V(.014*s,.006,-.041),V(.030*s,.03,-.026),V(.040*s,.07,.004),V(.033*s,.105,.022),V(.0*s,.1,.041)],.0028,7,20),blk);f(new T.BoxGeometry(.016,.13,.005).translate(0,.07,-.041),blk)};
